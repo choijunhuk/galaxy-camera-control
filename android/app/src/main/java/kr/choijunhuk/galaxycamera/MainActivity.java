@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -42,15 +43,23 @@ public final class MainActivity extends Activity {
         preferences = getSharedPreferences("shutter-backup", MODE_PRIVATE);
         controller = new ShutterController(new ShutterController.Settings() {
             public String read() {
-                String value = Settings.System.getString(getContentResolver(), KEY);
-                return value == null ? "null" : value;
+                try (Cursor row = getContentResolver().query(Settings.System.getUriFor(KEY), new String[]{"value"}, null, null, null)) {
+                    if (row == null) throw new IllegalStateException("설정 항목을 읽을 수 없습니다.");
+                    if (!row.moveToFirst()) return "missing";
+                    if (row.isNull(0)) return "null";
+                    String value = row.getString(0);
+                    if (!"0".equals(value) && !"1".equals(value)) throw new IllegalStateException("예상하지 못한 설정값입니다.");
+                    return value;
+                }
             }
             public void write(String value) {
                 if (!Settings.System.putString(getContentResolver(), KEY, value)) {
                     throw new IllegalStateException("설정 변경을 거부했습니다. 원래 값 백업은 유지합니다.");
                 }
             }
-            public void delete() { write(null); }
+            public void delete() {
+                getContentResolver().delete(Settings.System.getUriFor(KEY), null, null);
+            }
         }, new PreferenceBackup(preferences));
         mute.setOnClickListener(v -> perform(() -> controller.setSoundEnabled(false), "무음 설정값을 확인했습니다."));
         enable.setOnClickListener(v -> perform(() -> controller.setSoundEnabled(true), "촬영음 켜기 설정값을 확인했습니다."));

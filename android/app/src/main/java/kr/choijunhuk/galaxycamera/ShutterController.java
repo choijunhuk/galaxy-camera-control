@@ -47,10 +47,10 @@ public final class ShutterController {
             throw new IllegalStateException("저장한 원래 설정이 없습니다.");
         }
         String original = checked(backup.read());
-        if ("null".equals(original)) {
+        if ("missing".equals(original)) {
             settings.delete();
         } else {
-            settings.write(original);
+            settings.write("null".equals(original) ? null : original);
         }
         if (!original.equals(read())) {
             throw new IllegalStateException("복원값이 일치하지 않습니다. 원래 값 백업은 남겨 두었습니다.");
@@ -60,7 +60,7 @@ public final class ShutterController {
     }
 
     private static String checked(String value) {
-        if (!"0".equals(value) && !"1".equals(value) && !"null".equals(value)) {
+        if (!"0".equals(value) && !"1".equals(value) && !"null".equals(value) && !"missing".equals(value)) {
             throw new IllegalStateException("예상하지 못한 설정값입니다. 변경 여부를 확인할 수 없습니다.");
         }
         return value;

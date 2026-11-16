@@ -9,9 +9,9 @@ public final class ShutterControllerTest {
         public void write(String next) {
             if (reject) throw new IllegalStateException("denied");
             writes++;
-            if (!ignore) value = unexpectedReadback ? "unexpected" : next;
+            if (!ignore) value = unexpectedReadback ? "unexpected" : (next == null ? "null" : next);
         }
-        public void delete() { write("null"); }
+        public void delete() { writes++; if (!ignore) value = "missing"; }
         public boolean exists() { return original != null; }
         public void save(String next) {
             if (failSave) throw new IllegalStateException("disk full");
@@ -37,7 +37,7 @@ public final class ShutterControllerTest {
 
     public static void main(String[] args) throws Exception {
         int cases = 0;
-        for (String initial : new String[]{"0", "1", "null"}) {
+        for (String initial : new String[]{"0", "1", "null", "missing"}) {
             Store s = new Store(); s.value = initial;
             ShutterController c = controller(s);
             assert "0".equals(c.setSoundEnabled(false));

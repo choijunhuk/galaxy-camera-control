@@ -29,7 +29,7 @@ public final class PreferenceBackupTest {
         ShutterController controller = new ShutterController(new ShutterController.Settings() {
             public String read() { return setting[0]; }
             public void write(String value) { setting[0] = value; }
-            public void delete() { setting[0] = "null"; }
+            public void delete() { setting[0] = "missing"; }
         }, new PreferenceBackup(preferences));
         for (int retry = 0; retry < 2; retry++) {
             try { controller.setSoundEnabled(false); throw new AssertionError("Must stop on disk failure"); }
