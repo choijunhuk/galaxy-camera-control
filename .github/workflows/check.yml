@@ -23,6 +23,21 @@ jobs:
           shellcheck 'Galaxy Camera.command' tools/package.sh
       - name: Isolated tests
         run: python3 -m unittest discover -s tests -v
+      - name: Fresh official ADB bootstrap
+        shell: bash
+        run: |
+          bootstrap_dir="$(mktemp -d)"
+          set +e
+          HOME="$bootstrap_dir/home" GALAXY_CAMERA_STATE_DIR="$bootstrap_dir/state" \
+            PATH=/usr/bin:/bin:/usr/sbin:/sbin bash 'Galaxy Camera.command' status > "$bootstrap_dir/output.log" 2>&1
+          bootstrap_status=$?
+          set -e
+          cat "$bootstrap_dir/output.log"
+          test "$bootstrap_status" -eq 1
+          test -x "$bootstrap_dir/state/platform-tools/adb"
+          "$bootstrap_dir/state/platform-tools/adb" version
+          grep -q '휴대폰을 USB로 연결' "$bootstrap_dir/output.log"
+          "$bootstrap_dir/state/platform-tools/adb" kill-server
       - name: Package
         run: bash tools/package.sh
       - uses: actions/upload-artifact@v4

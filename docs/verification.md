@@ -7,7 +7,9 @@
 | Mac entry point and packager have valid Bash syntax | Separate `bash -n` invocation for each | PASS |
 | Device selection, backup and restoration behave correctly | 22 isolated fake-ADB tests | PASS |
 | Distribution ZIP contains executable entry point | ZIP metadata and byte-content check | PASS |
-| Official ADB download works on a fresh Mac | Real download and launch | NOT_RUN |
+| Static shell analysis and macOS test/package workflow | GitHub Actions run 43913534686 at 7308096 | PASS |
+| Official ADB download works in clean macOS CI state | Real Google download and ADB launch | Pending CI bootstrap step |
+| Finder launch on the user's Mac | Downloaded ZIP and double-click | NOT_RUN |
 | S23 Ultra accepts and retains setting | Real phone write/read | NOT_RUN |
 | Samsung stock camera is silent | Actual photo in vibrate/silent mode | NOT_RUN |
 | Original phone behavior is restored | Actual restore and photo | NOT_RUN |
