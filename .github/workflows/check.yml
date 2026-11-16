@@ -27,6 +27,7 @@ jobs:
         shell: bash
         run: |
           bootstrap_dir="$(mktemp -d)"
+          mkdir "$bootstrap_dir/home"
           set +e
           HOME="$bootstrap_dir/home" GALAXY_CAMERA_STATE_DIR="$bootstrap_dir/state" \
             PATH=/usr/bin:/bin:/usr/sbin:/sbin bash 'Galaxy Camera.command' status > "$bootstrap_dir/output.log" 2>&1
