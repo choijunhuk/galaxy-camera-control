@@ -1,0 +1,37 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/background" android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="갤럭시 촬영음" android:textColor="@color/ink" android:textSize="30sp" android:textStyle="bold" />
+        <TextView android:id="@+id/device" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textColor="@color/muted" android:textSize="15sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="28dp" android:orientation="vertical" android:background="@drawable/card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="현재 설정" android:textColor="@color/muted" android:textSize="14sp" />
+            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="연결 확인 중" android:textColor="@color/ink" android:textSize="24sp"
+                android:textStyle="bold" android:accessibilityLiveRegion="polite" />
+            <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:textColor="@color/muted" android:textSize="16sp" />
+        </LinearLayout>
+        <Button android:id="@+id/mute" style="@style/ActionButton" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="촬영음 끄기"
+            android:backgroundTint="@color/accent" android:textColor="#FFFFFF" android:enabled="false" />
+        <Button android:id="@+id/enable" style="@style/ActionButton" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="촬영음 켜기" android:enabled="false" />
+        <Button android:id="@+id/connect" style="@style/ActionButton" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="시스템 설정 권한 허용" />
+        <Button android:id="@+id/guide" style="@style/ActionButton" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="설치·사용 안내" />
+        <Button android:id="@+id/camera" style="@style/ActionButton" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="삼성 카메라 열기" />
+        <Button android:id="@+id/restore" style="@style/ActionButton" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="처음 설정으로 복원" android:enabled="false" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:text="무음 설정 후 휴대폰을 진동 또는 무음 모드로 바꾸고 카메라를 다시 열어 확인하세요. One UI에 따라 효과가 다를 수 있습니다."
+            android:textColor="@color/muted" android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

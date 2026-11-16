@@ -19,13 +19,25 @@ if a == ["devices"]:
     for serial, status in s["devices"]:
         print(serial + "\t" + status)
     sys.exit(0)
-assert a[:3] == ["-s", os.environ.get("EXPECTED_SERIAL", "S23TEST"), "shell"], a
+assert a[:2] == ["-s", os.environ.get("EXPECTED_SERIAL", "S23TEST")], a
+if a[2] == "install":
+    s["install"] = a[3:]
+    p.write_text(json.dumps(s))
+    if s.get("install_reject"):
+        sys.exit(1)
+    print("Success")
+    sys.exit(0)
+assert a[2] == "shell", a
 a = a[3:]
 if a[:1] == ["getprop"]:
     print({"ro.product.manufacturer": s.get("manufacturer", "samsung"),
-           "ro.product.model": "SM-S918N", "ro.build.version.release": "15"}[a[1]])
+           "ro.product.model": "SM-S918N", "ro.build.version.release": "15",
+           "ro.build.version.sdk": s.get("sdk", "35")}[a[1]])
 elif a == ["am", "get-current-user"]:
     print(s.get("user", "0"))
+elif a[:2] == ["am", "start"]:
+    s["launched"] = True
+    p.write_text(json.dumps(s))
 else:
     assert a[:3] == ["settings", "--user", s.get("user", "0")], a
     assert a[4:6] == ["system", "csc_pref_camera_forced_shuttersound_key"], a
@@ -219,6 +231,41 @@ class ControlTests(unittest.TestCase):
     def test_help_does_not_need_adb(self):
         self.env["ADB"] = "/missing/adb"
         self.assertIn("사용법", self.run_control("--help"))
+
+    def run_installer(self, ok=True):
+        import shutil
+        installer = self.root / "Install Galaxy Camera.command"
+        shutil.copy(ROOT / installer.name, installer)
+        shutil.copy(SCRIPT, self.root / "adb-functions.sh")
+        (self.root / "Galaxy-Camera.apk").write_bytes(b"fake APK, never installed on a real device")
+        result = subprocess.run(["bash", str(installer)], env=self.env, input="\n",
+                                capture_output=True, text=True, timeout=10)
+        if ok:
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def test_installer_android_15_uses_documented_flag(self):
+        self.run_installer()
+        self.assertIn("--bypass-low-target-sdk-block", self.snapshot()["install"])
+        self.assertIn("-r", self.snapshot()["install"])
+        self.assertTrue(self.snapshot()["launched"])
+        self.assert_no_writes()
+
+    def test_installer_android_13_has_no_bypass_flag(self):
+        self.data["sdk"] = "33"
+        self.save()
+        self.run_installer()
+        self.assertNotIn("--bypass-low-target-sdk-block", self.snapshot()["install"])
+        self.assert_no_writes()
+
+    def test_failed_install_does_not_launch_app(self):
+        self.data["install_reject"] = True
+        self.save()
+        self.run_installer(ok=False)
+        self.assertFalse(self.snapshot().get("launched", False))
+        self.assert_no_writes()
 
 
 if __name__ == "__main__":

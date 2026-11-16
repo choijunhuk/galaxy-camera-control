@@ -175,4 +175,4 @@ main() {
     case "$action" in mute) apply_mute ;; restore) restore ;; status) ;; esac
 }
 
-main "$@"
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

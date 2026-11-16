@@ -17,10 +17,14 @@ jobs:
         run: |
           bash -n 'Galaxy Camera.command'
           bash -n tools/package.sh
+          bash -n 'Install Galaxy Camera.command'
+          bash -n tools/package-android.sh
+          bash -n tools/test-android-core.sh
+          sh -n android/gradlew
       - name: ShellCheck
         run: |
           brew list shellcheck >/dev/null 2>&1 || brew install shellcheck
-          shellcheck 'Galaxy Camera.command' tools/package.sh
+          shellcheck 'Galaxy Camera.command' 'Install Galaxy Camera.command' tools/package.sh tools/package-android.sh tools/test-android-core.sh android/gradlew
       - name: Isolated tests
         run: python3 -m unittest discover -s tests -v
       - name: Fresh official ADB bootstrap
@@ -45,3 +49,47 @@ jobs:
         with:
           name: Galaxy-Camera-Mac
           path: artifacts/*
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install compile SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Controller tests
+        run: bash tools/test-android-core.sh
+      - name: Build and lint APK
+        working-directory: android
+        run: ./gradlew --no-daemon :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install --bypass-low-target-sdk-block android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -t --bypass-low-target-sdk-block android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w kr.choijunhuk.galaxycamera.test/kr.choijunhuk.galaxycamera.SmokeInstrumentation | tee android/smoke.log
+            grep -q SMOKE_PASS android/smoke.log
+            mkdir -p android/screenshots
+            adb pull /sdcard/Android/data/kr.choijunhuk.galaxycamera/files/screen-top.png android/screenshots/
+            adb pull /sdcard/Android/data/kr.choijunhuk.galaxycamera/files/screen-bottom.png android/screenshots/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-validation
+          path: |
+            android/app/build/outputs/apk/**/*.apk
+            android/app/build/reports/lint-results-debug.*
+            android/screenshots/*
+            android/smoke.log

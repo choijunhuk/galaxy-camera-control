@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'kr.choijunhuk.galaxycamera'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'kr.choijunhuk.galaxycamera'
+        minSdk 22
+        // Samsung's non-public settings key requires target <=22. Install with ADB on Android 14+.
+        targetSdk 22
+        versionCode 2
+        versionName '0.2.0-alpha.1'
+        testInstrumentationRunner 'kr.choijunhuk.galaxycamera.SmokeInstrumentation'
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('ANDROID_KEYSTORE_PATH')) {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'galaxy-camera'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        // Intentional sideload-only compatibility mode; never raise target without testing the private key.
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
+    }
+}
