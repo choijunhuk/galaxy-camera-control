@@ -20,11 +20,12 @@ jobs:
           bash -n 'Install Galaxy Camera.command'
           bash -n tools/package-android.sh
           bash -n tools/test-android-core.sh
+          bash -n tools/smoke-android.sh
           sh -n android/gradlew
       - name: ShellCheck
         run: |
           brew list shellcheck >/dev/null 2>&1 || brew install shellcheck
-          shellcheck 'Galaxy Camera.command' 'Install Galaxy Camera.command' tools/package.sh tools/package-android.sh tools/test-android-core.sh android/gradlew
+          shellcheck 'Galaxy Camera.command' 'Install Galaxy Camera.command' tools/package.sh tools/package-android.sh tools/test-android-core.sh tools/smoke-android.sh android/gradlew
       - name: Isolated tests
         run: python3 -m unittest discover -s tests -v
       - name: Fresh official ADB bootstrap
@@ -81,14 +82,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-boot-timeout: 300
-          script: |
-            adb install --bypass-low-target-sdk-block android/app/build/outputs/apk/debug/app-debug.apk
-            adb install -t --bypass-low-target-sdk-block android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            timeout 120s adb shell am instrument -w kr.choijunhuk.galaxycamera.test/kr.choijunhuk.galaxycamera.SmokeInstrumentation | tee android/smoke.log
-            grep -q SMOKE_PASS android/smoke.log
-            mkdir -p android/screenshots
-            adb pull /sdcard/Android/data/kr.choijunhuk.galaxycamera/files/screen-top.png android/screenshots/
-            adb pull /sdcard/Android/data/kr.choijunhuk.galaxycamera/files/screen-bottom.png android/screenshots/
+          script: bash tools/smoke-android.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -98,3 +92,5 @@ jobs:
             android/app/build/reports/lint-results-debug.*
             android/screenshots/*
             android/smoke.log
+            android/logcat.txt
+            android/window.xml

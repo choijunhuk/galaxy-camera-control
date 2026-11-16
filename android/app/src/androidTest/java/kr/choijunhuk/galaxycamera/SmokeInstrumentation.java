@@ -21,9 +21,12 @@ public final class SmokeInstrumentation extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            progress("starting activity");
             Intent intent = new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             Activity activity = startActivitySync(intent);
+            progress("activity started");
             waitForIdleSync();
+            progress("activity idle");
             runOnMainSync(() -> {
                 if (!"촬영음 끄기".contentEquals(((TextView) activity.findViewById(R.id.mute)).getText())) {
                     throw new AssertionError("Mute control missing");
@@ -35,6 +38,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                     throw new AssertionError("Non-Samsung settings write must be disabled");
                 }
             });
+            progress("capturing top");
             capture("screen-top.png");
             runOnMainSync(() -> ((ScrollView) activity.findViewById(R.id.root)).fullScroll(View.FOCUS_DOWN));
             waitForIdleSync();
@@ -45,6 +49,12 @@ public final class SmokeInstrumentation extends Instrumentation {
             result.putString("stream", "SMOKE_FAIL: " + failure);
             finish(Activity.RESULT_CANCELED, result);
         }
+    }
+
+    private void progress(String message) {
+        Bundle status = new Bundle();
+        status.putString("stream", "\nSMOKE_STAGE: " + message + "\n");
+        sendStatus(0, status);
     }
 
     private void capture(String name) throws Exception {
