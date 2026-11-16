@@ -23,5 +23,5 @@ if [ "$sdk" -ge 34 ]; then
 else
     device install -r --user "$ANDROID_USER" "$apk" || fail 'APK 설치에 실패했습니다.'
 fi
-printf '\n설치 완료. 휴대폰에서 ‘갤럭시 촬영음’을 열어 시스템 설정 변경을 허용하세요.\n'
+printf '\n설치 완료. 휴대폰에서 갤럭시 촬영음을 열어 시스템 설정 변경을 허용하세요.\n'
 shell am start -n kr.choijunhuk.galaxycamera/.MainActivity || printf '휴대폰에서 앱 아이콘을 직접 눌러 주세요.\n'
