@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.File;
@@ -30,27 +31,34 @@ public final class SmokeInstrumentation extends Instrumentation {
             Intent intent = new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ActivityMonitor monitor = addMonitor(MainActivity.class.getName(), null, false);
             getTargetContext().startActivity(intent);
-            Activity activity = monitor.waitForActivityWithTimeout(15000);
+            Activity activity = null;
+            long launchDeadline = android.os.SystemClock.uptimeMillis() + 30000;
+            while (activity == null && android.os.SystemClock.uptimeMillis() < launchDeadline) {
+                handleStartupDialogs();
+                activity = monitor.waitForActivityWithTimeout(500);
+            }
             removeMonitor(monitor);
-            if (activity == null) throw new AssertionError("MainActivity did not start in 15 seconds");
+            if (activity == null) throw new AssertionError("MainActivity did not start in 30 seconds");
+            Activity launched = activity;
             progress("activity started");
+            handleStartupDialogs();
             getUiAutomation().waitForIdle(500, 10000);
             progress("activity idle");
             onMain(() -> {
-                if (!activity.hasWindowFocus()) throw new AssertionError("Application window is blocked");
-                if (!"촬영음 끄기".contentEquals(((TextView) activity.findViewById(R.id.mute)).getText())) {
+                if (!launched.hasWindowFocus()) throw new AssertionError("Application window is blocked");
+                if (!"촬영음 끄기".contentEquals(((TextView) launched.findViewById(R.id.mute)).getText())) {
                     throw new AssertionError("Mute control missing");
                 }
-                if (!"촬영음 켜기".contentEquals(((TextView) activity.findViewById(R.id.enable)).getText())) {
+                if (!"촬영음 켜기".contentEquals(((TextView) launched.findViewById(R.id.enable)).getText())) {
                     throw new AssertionError("Enable control missing");
                 }
-                if (!"samsung".equalsIgnoreCase(Build.MANUFACTURER) && activity.findViewById(R.id.mute).isEnabled()) {
+                if (!"samsung".equalsIgnoreCase(Build.MANUFACTURER) && launched.findViewById(R.id.mute).isEnabled()) {
                     throw new AssertionError("Non-Samsung settings write must be disabled");
                 }
             });
             progress("capturing top");
             capture("screen-top.png");
-            onMain(() -> ((ScrollView) activity.findViewById(R.id.root)).fullScroll(View.FOCUS_DOWN));
+            onMain(() -> ((ScrollView) launched.findViewById(R.id.root)).fullScroll(View.FOCUS_DOWN));
             getUiAutomation().waitForIdle(500, 10000);
             capture("screen-bottom.png");
             result.putString("stream", "\nSMOKE_PASS: launcher, controls, manufacturer guard, screenshots\n");
@@ -65,6 +73,35 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle status = new Bundle();
         status.putString("stream", "\nSMOKE_STAGE: " + message + "\n");
         sendStatus(0, status);
+    }
+
+    private void handleStartupDialogs() {
+        AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+        if (root == null) return;
+        try {
+            String owner = String.valueOf(root.getPackageName());
+            if ("android".equals(owner) && hasText(root, "Quickstep isn't responding")) {
+                clickText(root, "Close app");
+            } else if ("com.android.permissioncontroller".equals(owner)
+                    && hasText(root, "Choose what to allow") && hasText(root, "갤럭시 촬영음")) {
+                clickText(root, "CONTINUE");
+            } else if ("android".equals(owner) && hasText(root, "older version of Android")) {
+                clickText(root, "OK");
+            }
+        } finally { root.recycle(); }
+    }
+
+    private boolean hasText(AccessibilityNodeInfo root, String text) {
+        return !root.findAccessibilityNodeInfosByText(text).isEmpty();
+    }
+
+    private void clickText(AccessibilityNodeInfo root, String text) {
+        for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(text)) {
+            if (text.equalsIgnoreCase(String.valueOf(node.getText())) && node.isClickable() && node.isEnabled()) {
+                if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) progress("accepted startup dialog: " + text);
+                return;
+            }
+        }
     }
 
     private void onMain(Runnable operation) throws Exception {
