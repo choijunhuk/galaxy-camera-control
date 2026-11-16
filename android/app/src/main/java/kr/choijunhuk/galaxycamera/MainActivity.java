@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
 
     private void setActions(boolean allowed) {
         mute.setEnabled(allowed && !busy);
+        mute.setAlpha(mute.isEnabled() ? 1f : 0.38f);
         enable.setEnabled(allowed && !busy);
         restore.setEnabled(allowed && !busy && preferences.contains("original"));
     }
