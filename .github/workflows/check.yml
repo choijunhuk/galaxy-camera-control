@@ -75,14 +75,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 12
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          emulator-boot-timeout: 300
           script: |
             adb install --bypass-low-target-sdk-block android/app/build/outputs/apk/debug/app-debug.apk
             adb install -t --bypass-low-target-sdk-block android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w kr.choijunhuk.galaxycamera.test/kr.choijunhuk.galaxycamera.SmokeInstrumentation | tee android/smoke.log
+            timeout 120s adb shell am instrument -w kr.choijunhuk.galaxycamera.test/kr.choijunhuk.galaxycamera.SmokeInstrumentation | tee android/smoke.log
             grep -q SMOKE_PASS android/smoke.log
             mkdir -p android/screenshots
             adb pull /sdcard/Android/data/kr.choijunhuk.galaxycamera/files/screen-top.png android/screenshots/
