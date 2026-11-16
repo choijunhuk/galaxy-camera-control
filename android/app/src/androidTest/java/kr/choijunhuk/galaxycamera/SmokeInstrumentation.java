@@ -6,11 +6,16 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public final class SmokeInstrumentation extends Instrumentation {
     @Override public void onCreate(Bundle arguments) {
@@ -23,11 +28,16 @@ public final class SmokeInstrumentation extends Instrumentation {
         try {
             progress("starting activity");
             Intent intent = new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            Activity activity = startActivitySync(intent);
+            ActivityMonitor monitor = addMonitor(MainActivity.class.getName(), null, false);
+            getTargetContext().startActivity(intent);
+            Activity activity = monitor.waitForActivityWithTimeout(15000);
+            removeMonitor(monitor);
+            if (activity == null) throw new AssertionError("MainActivity did not start in 15 seconds");
             progress("activity started");
-            waitForIdleSync();
+            getUiAutomation().waitForIdle(500, 10000);
             progress("activity idle");
-            runOnMainSync(() -> {
+            onMain(() -> {
+                if (!activity.hasWindowFocus()) throw new AssertionError("Application window is blocked");
                 if (!"촬영음 끄기".contentEquals(((TextView) activity.findViewById(R.id.mute)).getText())) {
                     throw new AssertionError("Mute control missing");
                 }
@@ -40,8 +50,8 @@ public final class SmokeInstrumentation extends Instrumentation {
             });
             progress("capturing top");
             capture("screen-top.png");
-            runOnMainSync(() -> ((ScrollView) activity.findViewById(R.id.root)).fullScroll(View.FOCUS_DOWN));
-            waitForIdleSync();
+            onMain(() -> ((ScrollView) activity.findViewById(R.id.root)).fullScroll(View.FOCUS_DOWN));
+            getUiAutomation().waitForIdle(500, 10000);
             capture("screen-bottom.png");
             result.putString("stream", "\nSMOKE_PASS: launcher, controls, manufacturer guard, screenshots\n");
             finish(Activity.RESULT_OK, result);
@@ -55,6 +65,18 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle status = new Bundle();
         status.putString("stream", "\nSMOKE_STAGE: " + message + "\n");
         sendStatus(0, status);
+    }
+
+    private void onMain(Runnable operation) throws Exception {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        CountDownLatch done = new CountDownLatch(1);
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try { operation.run(); }
+            catch (Throwable problem) { failure.set(problem); }
+            finally { done.countDown(); }
+        });
+        if (!done.await(10, TimeUnit.SECONDS)) throw new AssertionError("Application main thread did not respond");
+        if (failure.get() != null) throw new AssertionError("UI check failed", failure.get());
     }
 
     private void capture(String name) throws Exception {
