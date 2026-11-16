@@ -1,0 +1,31 @@
+name: Check and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bash syntax
+        run: |
+          bash -n 'Galaxy Camera.command'
+          bash -n tools/package.sh
+      - name: ShellCheck
+        run: |
+          brew list shellcheck >/dev/null 2>&1 || brew install shellcheck
+          shellcheck 'Galaxy Camera.command' tools/package.sh
+      - name: Isolated tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Package
+        run: bash tools/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Galaxy-Camera-Mac
+          path: artifacts/*
