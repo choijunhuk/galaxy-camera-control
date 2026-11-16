@@ -55,7 +55,7 @@ adb install -r --bypass-low-target-sdk-block Galaxy-Camera.apk
 ```bash
 bash tools/test-android-core.sh
 cd android
-./gradlew :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+./gradlew :app:lintDebug :app:assembleDebug
 ```
 
 릴리스 APK는 로컬의 영구 서명 키로 서명합니다. 로컬 Gradle의 소켓 생성이 제한되면 `python3 tools/build-apk.py`로 같은 Java/XML 소스를 설치된 Android SDK 도구로 빌드할 수 있습니다. 키와 비밀번호는 `android/.signing/`에만 두며 Git에 넣지 않습니다. APK 검증에는 `apksigner verify`와 `zipalign -c`를 사용합니다.

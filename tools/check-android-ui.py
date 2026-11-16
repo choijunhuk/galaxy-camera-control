@@ -62,6 +62,8 @@ def main():
                 print("STARTUP: notification option disabled", flush=True)
             else:
                 assert click_text(nodes, "CONTINUE"), "Cannot finish legacy permission review"
+        elif "Denying permission may cause" in texts and "com.android.permissioncontroller" in owners:
+            assert click_text(nodes, "DON’T ALLOW ANYWAY"), "Cannot confirm denying unused notifications"
         elif "older version of Android" in texts:
             assert click_text(nodes, "OK"), "Cannot acknowledge legacy target notice"
         elif "com.android.launcher3" in owners and relaunches < 3:
